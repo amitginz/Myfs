@@ -6,7 +6,21 @@
 #include <stdint.h>
 #include "blkdev.h"
 
-class MyFs {
+static const int MAX_FILES = 100;
+static const int BLOCK_SIZE = 29; // sizeof(file_description)
+static const int START_TABLE_CONTENT = 5;
+static const int START_DATA = 5 + 100 * 32;
+static const int MAX_FILE_SIZE = (1024 * 1024 - 3205) / 100;
+
+struct file_description
+{
+	char name[21];
+	uint32_t size;
+	uint32_t location;
+};
+
+class MyFs
+{
 public:
 	MyFs(BlockDeviceSimulator *blkdevsim_);
 
@@ -45,7 +59,7 @@ public:
 	 */
 	void set_content(std::string path_str, std::string content);
 
-   /**
+	/**
 	 * list_dir method
 	 * Returns a list of a files in a directory.
 	 * Note: this method assumes path_str refers to a directory and not a
@@ -55,8 +69,15 @@ public:
 	 */
 	void list_dir(std::string path_str);
 
-private:
+	/**
+	 * remove file method
+	 * search the file and zero the content of it.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
+	void remove_file(std::string path_str);
 
+private:
 	/**
 	 * This struct represents the first bytes of a myfs filesystem.
 	 * It holds some magic characters and a number indicating the version.
@@ -65,7 +86,8 @@ private:
 	 * instance. Otherwise, the blockdevice is formated and a new instance is
 	 * created.
 	 */
-	struct myfs_header {
+	struct myfs_header
+	{
 		char magic[4];
 		uint8_t version;
 	};
