@@ -77,9 +77,10 @@ std::string MyFs::get_content(std::string path_str)
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
-		std::vector<char> buffer(fd.size);
+
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
+			std::vector<char> buffer(fd.size);
 			// location and size were stored in the file table by set_content
 			blkdevsim->read(fd.location, fd.size, buffer.data());
 			return std::string(buffer.data(), fd.size);
@@ -99,6 +100,10 @@ void MyFs::set_content(std::string path_str, std::string content)
 		blkdevsim->read(offset_first, sizeof(fd), (char *)&fd);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
+			if (content.size() > (size_t)MAX_FILE_SIZE)
+			{
+				throw std::runtime_error("error: content exceeds max file size");
+			}
 			int offset = START_DATA + i * MAX_FILE_SIZE;
 			// write content to data area, then update metadata in file table
 			blkdevsim->write(offset, content.size(), content.c_str());
@@ -147,6 +152,8 @@ void MyFs::remove_file(std::string path_str)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
+			if (fd.d == 1)
+				throw std::runtime_error("error: cannot rm a directory, use rmdir");
 			// zero the entire entry to mark slot as free (name[0] == '\0' signals empty)
 			memset(&fd, 0, sizeof(fd));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
@@ -229,7 +236,7 @@ void MyFs::move(std::string src, std::string dest)
 				blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 				if (strcmp(fd.name, dest.c_str()) == 0 && fd.d == 1)
 				{
-					new_name = dest + "/" + src.c_str();
+					new_name = dest + "/" + src;
 				}
 			}
 
