@@ -81,7 +81,7 @@ void run_vfs(MyFs &fs)
 				;
 				std::string content;
 				std::getline(std::cin, content);
-				fs.set_content(cmd[1], content);
+				fs.set_content(cmd[1], content + "\n");
 			}
 			else if (cmd[0] == REMOVE_CMD)
 			{
