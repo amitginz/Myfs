@@ -73,7 +73,7 @@ void run_vfs(MyFs &fs)
 			}
 			else if (cmd[0] == CONTENT_CMD)
 			{
-				std::cout << fs.get_content(cmd[1]) << std::endl;
+				std::cout << fs.get_content(cmd[1]);
 			}
 			else if (cmd[0] == EDIT_CMD)
 			{
