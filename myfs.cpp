@@ -45,6 +45,14 @@ void MyFs::format()
 // directory param unused: directory creation is handled by make_dir
 void MyFs::create_file(std::string path_str, bool directory)
 {
+	for (int i = 0; i < 100; i++)
+	{
+		file_description fd;
+		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
+		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
+		if (strcmp(fd.name, path_str.c_str()) == 0)
+			throw std::runtime_error("error: couldn't create a file,file already exists");
+	}
 
 	for (int i = 0; i < 100; i++)
 	{
@@ -53,20 +61,12 @@ void MyFs::create_file(std::string path_str, bool directory)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (fd.name[0] == '\0')
 		{
-			// slot guaranteed zeroed by format() or remove_file()
 			strncpy(fd.name, path_str.c_str(), sizeof(fd.name));
 			blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 			return;
 		}
-		if (strcmp(fd.name, path_str.c_str()) == 0)
-		{
-			throw std::runtime_error("error: couldn't create a file,file allready exsist");
-		}
-		if (i == 99)
-		{
-			throw std::runtime_error("error: couldn't create a file,fs is full");
-		}
 	}
+	throw std::runtime_error("error: couldn't create a file,fs is full");
 }
 
 std::string MyFs::get_content(std::string path_str)
@@ -165,6 +165,14 @@ void MyFs::remove_file(std::string path_str)
 
 void MyFs::make_dir(std::string path_str)
 {
+	for (int i = 0; i < 100; i++)
+	{
+		file_description fd;
+		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
+		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
+		if (strcmp(fd.name, path_str.c_str()) == 0)
+			throw std::runtime_error("error: couldn't create a directory,directory already exists");
+	}
 
 	for (int i = 0; i < 100; i++)
 	{
@@ -180,15 +188,8 @@ void MyFs::make_dir(std::string path_str)
 			blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 			return;
 		}
-		if (strcmp(fd.name, path_str.c_str()) == 0)
-		{
-			throw std::runtime_error("error: couldn't create a directory,directory allready exsist");
-		}
-		if (i == 99)
-		{
-			throw std::runtime_error("error: couldn't create a directory,fs is full");
-		}
 	}
+	throw std::runtime_error("error: couldn't create a directory,fs is full");
 }
 
 void MyFs::remove_dir(std::string path_str)
@@ -229,37 +230,48 @@ void MyFs::move(std::string src, std::string dest)
 		{
 			// default: rename directly to dest; overridden below if dest is an existing directory
 			std::string new_name = dest;
-			for (int i = 0; i < 100; i++)
+			for (int j = 0; j < 100; j++)
 			{
-				file_description fd;
-				int offset = START_TABLE_CONTENT + i * sizeof(file_description);
-				blkdevsim->read(offset, sizeof(fd), (char *)&fd);
-				if (strcmp(fd.name, dest.c_str()) == 0 && fd.d == 1)
+				file_description tmp;
+				int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
+				blkdevsim->read(tmp_offset, sizeof(tmp), (char *)&tmp);
+				if (strcmp(tmp.name, dest.c_str()) == 0 && tmp.d == 1)
 				{
-					new_name = dest + "/" + src;
+					// use only the basename of src to avoid "dest/dir/file" when src is "dir/file"
+					std::string basename = src.substr(src.find_last_of('/') + 1);
+					new_name = dest + "/" + basename;
 				}
+			}
+
+			// reject move if destination name already exists
+			for (int j = 0; j < 100; j++)
+			{
+				file_description tmp;
+				int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
+				blkdevsim->read(tmp_offset, sizeof(tmp), (char *)&tmp);
+				if (strcmp(tmp.name, new_name.c_str()) == 0)
+					throw std::runtime_error("error: destination already exists");
 			}
 
 			strncpy(fd.name, new_name.c_str(), sizeof(fd.name));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
 			found = 1;
 
-			// if file is directory so update the childs too
+			// if src is a directory, update all its children to the new path
 			if (fd.d == 1)
 			{
 				std::string prefix = src + "/";
-				for (int i = 0; i < 100; i++)
+				for (int j = 0; j < 100; j++)
 				{
-					file_description fd;
-					int offset = START_TABLE_CONTENT + i * sizeof(file_description);
-					blkdevsim->read(offset, sizeof(fd), (char *)&fd);
-					if (strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
+					file_description tmp;
+					int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
+					blkdevsim->read(tmp_offset, sizeof(tmp), (char *)&tmp);
+					if (strncmp(tmp.name, prefix.c_str(), prefix.size()) == 0)
 					{
-						// extract child suffix to create new name
-						std::string child_suffix = std::string(fd.name).substr(prefix.size());
+						std::string child_suffix = std::string(tmp.name).substr(prefix.size());
 						std::string child_new_name = new_name + "/" + child_suffix;
-						strncpy(fd.name, child_new_name.c_str(), sizeof(fd.name));
-						blkdevsim->write(offset, sizeof(fd), (char *)&fd);
+						strncpy(tmp.name, child_new_name.c_str(), sizeof(tmp.name));
+						blkdevsim->write(tmp_offset, sizeof(tmp), (char *)&tmp);
 					}
 				}
 			}
