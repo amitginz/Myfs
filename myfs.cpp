@@ -3,7 +3,7 @@
 #include <iostream>
 #include <math.h>
 #include <sstream>
-
+#include <vector>
 const char *MyFs::MYFS_MAGIC = "MYFS";
 
 MyFs::MyFs(BlockDeviceSimulator *blkdevsim_) : blkdevsim(blkdevsim_)
@@ -31,19 +31,18 @@ void MyFs::format()
 	header.version = CURR_VERSION;
 	blkdevsim->write(0, sizeof(header), (const char *)&header);
 
-	// TODO: put your format code here
 	file_description fd;
 	memset(&fd, 0, sizeof(fd));
-
+	// zero all file table entries so name[0]=='\0' marks every slot as free
 	for (int i = 0; i < 100; i++)
 	{
 
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
-		// std::cout << "format: writing zeros at offset " << offset << std::endl;
 		blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 	}
 }
 
+// directory param unused: directory creation is handled by make_dir
 void MyFs::create_file(std::string path_str, bool directory)
 {
 
@@ -54,6 +53,7 @@ void MyFs::create_file(std::string path_str, bool directory)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (fd.name[0] == '\0')
 		{
+			// slot guaranteed zeroed by format() or remove_file()
 			strncpy(fd.name, path_str.c_str(), sizeof(fd.name));
 			blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 			return;
@@ -77,11 +77,12 @@ std::string MyFs::get_content(std::string path_str)
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
-		char buffer[fd.size];
+		std::vector<char> buffer(fd.size);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
-			blkdevsim->read(fd.location, fd.size, buffer);
-			return std::string(buffer, fd.size);
+			// location and size were stored in the file table by set_content
+			blkdevsim->read(fd.location, fd.size, buffer.data());
+			return std::string(buffer.data(), fd.size);
 		}
 	}
 	throw std::runtime_error("file not found");
@@ -91,13 +92,15 @@ void MyFs::set_content(std::string path_str, std::string content)
 {
 	for (int i = 0; i < 100; i++)
 	{
-		// std::cout << "set_content: START_DATA=" << START_DATA << " offset=" << (START_DATA + i * MAX_FILE_SIZE) << std::endl;
+
 		file_description fd;
+		// each file gets a fixed-size slot in the data area based on its table index
 		int offset_first = START_TABLE_CONTENT + i * sizeof(file_description);
 		blkdevsim->read(offset_first, sizeof(fd), (char *)&fd);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
 			int offset = START_DATA + i * MAX_FILE_SIZE;
+			// write content to data area, then update metadata in file table
 			blkdevsim->write(offset, content.size(), content.c_str());
 			fd.size = content.size();
 			fd.location = offset;
@@ -115,10 +118,22 @@ void MyFs::list_dir(std::string path_str)
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
-		// std::cout << "list: i=" << i << " offset=" << offset << " name[0]=" << (int)fd.name[0] << std::endl;
 		if (fd.name[0] != '\0')
 		{
-			std::cout << fd.name << "      " << fd.size << std::endl;
+			// "/" means root: show all entries
+			if (path_str == "/")
+			{
+				std::cout << fd.name << "      " << fd.size << std::endl;
+			}
+			else
+			{
+				// files inside a dir are stored as "dirname/filename", so filter by prefix
+				std::string prefix = path_str + "/";
+				if (strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
+				{
+					std::cout << fd.name << "      " << fd.size << std::endl;
+				}
+			}
 		}
 	}
 }
@@ -132,6 +147,7 @@ void MyFs::remove_file(std::string path_str)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
+			// zero the entire entry to mark slot as free (name[0] == '\0' signals empty)
 			memset(&fd, 0, sizeof(fd));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
 			return;
@@ -152,6 +168,7 @@ void MyFs::make_dir(std::string path_str)
 		{
 			memset(&fd, 0, sizeof(fd));
 			strncpy(fd.name, path_str.c_str(), sizeof(fd.name));
+			// mark as directory so ls and mv can distinguish from regular files
 			fd.d = 1;
 			blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 			return;
@@ -169,6 +186,7 @@ void MyFs::make_dir(std::string path_str)
 
 void MyFs::remove_dir(std::string path_str)
 {
+	// must scan all entries to delete both the dir and its children
 	bool deleted = 0;
 	for (int i = 0; i < 100; i++)
 	{
@@ -176,13 +194,16 @@ void MyFs::remove_dir(std::string path_str)
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		std::string prefix = path_str + "/";
+		// match the directory entry itself, or any file inside it (prefix "dirname/")
 		if (strcmp(fd.name, path_str.c_str()) == 0 || strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
 		{
+			// zero the entire entry to mark it as free
 			memset(&fd, 0, sizeof(fd));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
 			deleted = 1;
 		}
 	}
+
 	if (deleted == 0)
 	{
 		throw std::runtime_error("didn't remove the directory");

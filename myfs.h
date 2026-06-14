@@ -78,10 +78,26 @@ public:
 	 */
 	void remove_file(std::string path_str);
 
+	/**
+	 * make directory method
+	 * make new directory with the name path_str
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
 	void make_dir(std::string path_str);
-
+	/**
+	 * remove directory method
+	 * search the directory and zero the content of it.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
 	void remove_dir(std::string path_str);
-
+	/**
+	 * move directory method
+	 * search the directory and change the name of it and subfiles name.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
 	void move(std::string src, std::string dest);
 
 private:
