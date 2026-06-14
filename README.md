@@ -1,36 +1,65 @@
-# my-fs-starter-code
-#מרטת הפרוייקט
-לממש מערכת קבצים של מערכת הפעלה עם פונקציות בסיסיות (touch,ls,rm,cat...)
-#איך לקמפל ולהריץ 
-cmake -S . -B build 
-cmake --build build 
- ./build/myfs /tmp/myfile
-  myfs$ touch hello
-  myfs$ edit hello
-  myfs$ ls
-# מימוש הקבצים
-מימשתי את הקבצים myfs.h ו myfs.cpp ו-vfs.cpp
-הכוללות את הפונקציות: format(),create_file,get_content,set_content,list_dir,remove_file
-והstruct file-description 
-במטרה לאחסן נתונים על כל קובץ:מיקום,גודל ושם
-# איך נשמר המידע בזכרון 
-## How data is stored
+# MyFS - Filesystem Simulator
 
-  The data is stored in a binary file (block device) of 1MB.
-  The layout is as follows:
+## מטרת הפרויקט
+לממש מערכת קבצים פשוטה של מערכת הפעלה בסביבת לינוקס, בסביבת userspace על גבי סימולטור Block Device.
+הפרויקט כולל שלוש שכבות: Block Device, Filesystem, ו-VFS.
 
-  Bytes 0-4:      Header (magic "MYFS" + version byte)
-  Bytes 5-3204:   File table - 100 entries x 32 bytes each
-  Bytes 3205-1MB: Data area - file contents
+## איך לקמפל ולהריץ
+```bash
+cmake -S . -B build
+cmake --build build
+./build/myfs /tmp/myfile
+```
 
-  Each entry (32 bytes):
-  - name[21]    : file name (null-terminated, max 20 chars)
-  - padding[3]  : alignment padding
-  - size[4]     : file content size in bytes (uint32_t)
-  - location[4] : offset of file content in the data area (uint32_t)
+### דוגמת שימוש
+```
+myfs$ touch file_a
+myfs$ edit file_a
+Enter new file content
+Hello World
+myfs$ ls
+file_a      12
+myfs$ cat file_a
+Hello World
+myfs$ exit
+```
 
-  An empty entry is identified by name[0] == '\0'.
-  File i stores its content at offset: 3205 + i * 10453.
+## קבצים שמומשו
 
-#האם מימשתי את חלק ב:
-כרגע לא
+- **myfs.h** — הגדרת ה-struct `file_description` והצהרות פונקציות שכבת ה-Filesystem
+- **myfs.cpp** — מימוש שכבת ה-Filesystem: `format`, `create_file`, `get_content`, `set_content`, `list_dir`, `remove_file`, `make_dir`, `remove_dir`, `move`
+- **vfs.cpp** — מימוש שכבת ה-VFS: לולאת פקודות ומיפוי פקודות משתמש לפונקציות MyFs
+
+## איך נשמר המידע בזיכרון
+
+המידע נשמר בקובץ בינארי (block device) בגודל 1MB.
+
+### מבנה הדיסק
+
+```
+Bytes 0-5:      Header (magic "MYFS" + version byte)
+Bytes 6-3605:   File table - 100 entries x 36 bytes each
+Bytes 3606-1MB: Data area - file contents
+```
+
+### מבנה כל רשומה (36 bytes)
+```
+- name[21]    : שם הקובץ/תיקייה (null-terminated, עד 20 תווים)
+- padding[3]  : יישור
+- size[4]     : גודל התוכן בבתים (uint32_t)
+- location[4] : offset של התוכן באזור הנתונים (uint32_t)
+- d[1]        : סימון תיקייה (1 = תיקייה, 0 = קובץ)
+- padding[3]  : יישור
+```
+
+רשומה ריקה מזוהה לפי `name[0] == '\0'`.
+
+קבצים בתוך תיקייה נשמרים עם שם בפורמט `dirname/filename`.
+
+## חלק ב' — תמיכה בתיקיות
+
+מומש! נוספו 3 פקודות:
+
+- **`mkdir <path>`** — יצירת תיקייה חדשה. שגיאה אם כבר קיימת.
+- **`rmdir <path>`** — מחיקת תיקייה וכל הקבצים שבתוכה. שגיאה אם לא קיימת.
+- **`mv <src> <dest>`** — הזזת/שינוי שם קובץ או תיקייה. אם `dest` היא תיקייה קיימת, הקובץ מועבר לתוכה. אם `src` היא תיקייה, כל הקבצים שבתוכה מתעדכנים גם הם.

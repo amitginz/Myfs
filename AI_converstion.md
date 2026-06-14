@@ -2247,3 +2247,1023 @@ PS C:\Users\amit ginzberg\Documents\Amit_PC\Summaries\Computer_Science_Tel_Hai\Y
   השגהל git push-ו git commit-ו git add עצב .2
 
   ?ףסונ והשמ םע הרזע הצור
+
+
+
+
+     for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          if (fd.name[0] == '\0')                                                                                                                                       
+          {                                                                                                                                                             
+              strncpy(fd.name, path_str.c_str(), sizeof(fd.name));                                                                                                      
+              fd.d = 1;                                                                                                                                                 
+              blkdevsim->write(offset, sizeof(fd), (const char *)&fd);                                                                                                  
+              return;                                                                                                                                                   
+          }                                                                                                                                                             
+          if (strcmp(fd.name, path_str.c_str()) == 0)                                                                                                                   
+          {                                                                                                                                                             
+              throw std::runtime_error("error: couldn't create a directory,directory allready exsist");                                                                 
+          }                                                                                                                                                             
+          if (i == 99)                                                                                                                                                  
+          {                                                                                                                                                             
+              throw std::runtime_error("error: couldn't create a directory,fs is full");                                                                                
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 25 lines from myfs.cpp in Visual Studio Code
+
+● :ןקתל םירבד ינש .הנוכנ הקיגולה
+
+  1. bool directory ב — רטמרפב-myfs.h תרהצה make_dir(std::string path_str) הש רחאמ .םיאתהל םיבייח םה לבא ,הרדגהה וא הרהצהה — חצנמש ימ שי .ינש רטמרפ אלל-flag 1 דימת
+  .הרדגההמ רטמרפה תא רסה טושפ ,make_dir-ב
+
+  .וילא םיבתוכש ינפל fd תא ספאל יאדכ .)ספוא אל ןורכיזה םא( לבז ליכהל םילולע location-ו size תודשה ,strncpy השועו היונפ המושר תאצומשכ — fd לוחתא .2
+
+  .remove_dir-ל ךישמנ זאו םהינש תא ןקת
+
+✻ Baked for 16s
+
+❯ void MyFs::make_dir(std::string path_str)                                                                                                                             
+  {                                                                                                                                                                     
+                                                                                                                                                                        
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          if (fd.name[0] == '\0')                                                                                                                                       
+          {                                                                                                                                                             
+              memset(&fd, 0, sizeof(fd));                                                                                                                               
+              strncpy(fd.name, path_str.c_str(), sizeof(fd.name));                                                                                                      
+              fd.d = 1;                                                                                                                                                 
+              blkdevsim->write(offset, sizeof(fd), (const char *)&fd);                                                                                                  
+              return;                                                                                                                                                   
+          }                                                                                                                                                             
+          if (strcmp(fd.name, path_str.c_str()) == 0)                                                                                                                   
+          {                                                                                                                                                             
+              throw std::runtime_error("error: couldn't create a directory,directory allready exsist");                                                                 
+          }                                                                                                                                                             
+          if (i == 99)                                                                                                                                                  
+          {                                                                                                                                                             
+              throw std::runtime_error("error: couldn't create a directory,fs is full");                                                                                
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 26 lines from myfs.cpp in Visual Studio Code
+
+● .remove_dir וישכע .בוט הארנ
+
+  :םיבלש ינש לע בושח
+  "/" + path_str-ב ליחתמ הלש name-הש המושר לכ קחמ — הלבטה לכ לע רובע .1
+  המצע הייקיתה תמושר תא קחמ .2
+
+  .האיגש קורז — ללכב תאצמנ אל הייקיתה םא
+
+  .בותכל הסנ
+
+✻ Crunched for 5s
+
+❯ void MyFs::remove_dir(std::string path_str)                                                                                                                           
+  {                                                                                                                                                                     
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          if (strcmp(fd.name, path_str.c_str()) == 0 || strcmp(fd.name, "/" + path_str.c_str()))                                                                        
+          {                                                                                                                                                             
+              memset(&fd, 0, sizeof(fd));                                                                                                                               
+              blkdevsim->write(offset, sizeof(fd), (char *)&fd);                                                                                                        
+              return;                                                                                                                                                   
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+      throw std::runtime_error("didn't remove the directory");                                                                                                          
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 16 lines from myfs.cpp in Visual Studio Code
+
+● :ןאכ תויעב המכ שי
+
+  1. "/" + path_str.c_str() — יוגש
+  :std::string-ב שמתשה .תוזורחמ רושרש אל ,pointer arithmetic הז .ךכ *const char םע string literal רבחל רשפא יא
+  std::string prefix = path_str + "/";
+  .strncmp םע prefix-ב ליחתמ fd.name םא קודב זאו
+
+  2. return הנושאר הקיחמ ירחא
+  .קורסל ךשמה ,רוזחת לא — םלוכ תא קוחמל ךירצ ,הייקיתה ךותב םיצבק שי םא לבא .הנושארה הקיחמה ירחא תרצוע היצקנופה
+
+  ?תקחמ קוידב המ .3
+  :םידרפנ םירבד ינש ךירצ .תרצועו המיאתמש הנושארה המושרה תא תקחומ האלולה עגרכ
+  "/" + path_str-ב ליחתמ הלש name-הש המושר לכ קוחמל -
+  )path_str == הלש name-הש וז( המצע הייקיתה תמושר תא קוחמל -
+
+  תקרזנ דימת האיגשה .4
+  .האצמנ הייקיתה םאה בוקעל ךירצ .תקרזנ ןיידע האיגשה — קחמנו אצמנ והשמ םא ,האלולה ךותב return שיש ןוויכ
+
+  .יל הארתו ןקתת
+
+✻ Cogitated for 20s
+
+※ recap: Implementing Part B (mkdir/rmdir/mv) for the MyFS bonus. `make_dir` is done; `remove_dir` needs fixes — rewrite it without the early return, using `strncmp` to
+  match files inside the directory before deleting the directory entry itself. (disable recaps in /config)
+
+❯ void MyFs::remove_dir(std::string path_str)                                                                                                                           
+  {                                                                                                                                                                     
+      bool deleted = 0;                                                                                                                                                 
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          std::string prefix = path_str + "/";                                                                                                                          
+          if (strcmp(fd.name, path_str.c_str()) == 0 || strcmp(fd.name, prefix) == 0)                                                                                   
+          {                                                                                                                                                             
+              memset(&fd, 0, sizeof(fd));                                                                                                                               
+              blkdevsim->write(offset, sizeof(fd), (char *)&fd);                                                                                                        
+              deleted = 1;                                                                                                                                              
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+      if (deleted == 0)                                                                                                                                                 
+      {                                                                                                                                                                 
+          throw std::runtime_error("didn't remove the directory");                                                                                                      
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 21 lines from myfs.cpp in Visual Studio Code
+
+● .םדקומ return ןיא ,ןוכנ deleted flag — בוט רתוי הברה ,בוט
+
+  :ינשה יאנתב תחא היעב שי לבא
+
+  strcmp(fd.name, prefix) == 0
+
+  ."/mydir" אל — "mydir/file_a" ארקנ הייקיתה ךותב ץבוק לבא ."/mydir"-ל קוידב הווש fd.name םא קדוב הז
+
+  ?תוושהל ךירצ םיוות המכ — strncmp איה הזל היצקנופה .prefix-ב ליחתמ fd.name םא קודבל ךירצ
+
+✻ Crunched for 9s
+
+❯ strncmp(fd.name, prefix.c_str(), prefix.size()) == 0                                                                                                                  
+
+● .move-ל ךישמנ זאו יאנתה תא ןכדעת .קוידב
+  
+✻ Sautéed for 3s
+
+❯ void MyFs::remove_dir(std::string path_str)                                                                                                                           
+  {                                                                                                                                                                     
+      bool deleted = 0;                                                                                                                                                 
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          std::string prefix = path_str + "/";                                                                                                                          
+          if (strcmp(fd.name, path_str.c_str()) == 0 || strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)                                                           
+          {                                                                                                                                                             
+              memset(&fd, 0, sizeof(fd));                                                                                                                               
+              blkdevsim->write(offset, sizeof(fd), (char *)&fd);                                                                                                        
+              deleted = 1;                                                                                                                                              
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+      if (deleted == 0)                                                                                                                                                 
+      {                                                                                                                                                                 
+          throw std::runtime_error("didn't remove the directory");                                                                                                      
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 21 lines from myfs.cpp in Visual Studio Code
+
+● .בכרומ יכה — move וישכע .בוט הארנ
+
+  :םירקמ השולש שיש רוכזת
+
+  name הנשמ קר — mv file_a file_b :ץבוק םש יוניש .1
+  mydir/file_a היהי שדחה םשה ,תמייק הייקית איה mv file_a mydir — dst :הייקיתל הרבעה .2
+  הכותב םיצבקה לכ תא םג ןכדעל ךירצ — mv mydir newdir :הייקית םש יוניש .3
+
+  )d הדש תא קודבו הלבטב התוא שפח :זמר( ?תמייק הייקית איה dst םא דוקב עדת ךיא — םיבתוכש ינפל
+
+✻ Baked for 6s
+
+❯ d==1 םא קודבא                                                                                                                                                         
+
+● :move לש תיללכה הקיגולה זא .קוידב
+  
+  האיגש קורז ,אצמנ אל םא — הלבטב src תא שפח .1
+  dst + "/" + basename(src) אוה שדחה םשה ,ןכ םא — d==1-הו םייק dst םא שפח .2
+  dst טושפ אוה שדחה םשה ,תרחא .3
+  םהיתומש תא םג ןכדעו "/" + src-ב םיליחתמש םיצבקה לכ לע רובע — הייקית איה src םא .4
+
+  .יל הארתו בותכל הסנ
+
+✻ Churned for 9s
+
+※ recap: Implementing Part B (mkdir/rmdir/mv) for the MyFS filesystem. `make_dir` and `remove_dir` are done; the next step is writing `move` in myfs.cpp.
+
+❯ void MyFs::move(std::string src, std::string dest)                                                                                                                    
+  {                                                                                                                                                                     
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          if (strcmp(fd.name, src.c_str()) == 0)                                                                                                                        
+          {                                                                                                                                                             
+              if (fd.d == 1)                                                                                                                                            
+              {                                                                                                                                                         
+                  for (int i = 0; i < 100; i++)                                                                                                                         
+                  {                                                                                                                                                     
+                      file_description fd;                                                                                                                              
+                      int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                  
+                      blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                 
+                      if (strcmp(fd.name, dest.c_str()) == 0)                                                                                                           
+                      {                                                                                                                                                 
+                          file_name = dst + "/" + basename(src);                                                                                                        
+                          strncpy(fd.name, path_str.c_str(), sizeof(fd.name));                                                                                          
+                      }                                                                                                                                                 
+                  }                                                                                                                                                     
+              }                                                                                                                                                         
+              else{                                                                                                                                                     
+                  for (int i = 0; i < 100; i++)                                                                                                                         
+                  {                                                                                                                                                     
+                      file_description fd;                                                                                                                              
+                      int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                  
+                      blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                 
+                      std::string prefix = src + "/";                                                                                                                   
+                      if (strcmp(fd.name, prefix.c_str()) == 0)                                                                                                         
+                      {                                                                                                                                                 
+                          strncpy(fd.name, dest.c_str(), sizeof(fd.name));                                                                                              
+                      }                                                                                                                                                 
+                  }                                                                                                                                                     
+              }                                                                                                                                                         
+          }                                                                                                                                                             
+          else                                                                                                                                                          
+          {                                                                                                                                                             
+              throw std::runtime_error("didn't found src file/directory");                                                                                              
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 43 lines from myfs.cpp in Visual Studio Code
+
+● :תויתועמשמ תויעב המכ שי
+
+  1. throw ךותב else האלולה לש
+  .else ךותב אל ,האלולה ירחא תויהל ךירצ throw-ה .הלבטה לכ תא קורסל תמייסש ינפל דוע — האיגש תקרזנ ,src הניא i המושרש םעפ לכ
+
+  םימייק אל םינתשמ תומש .2
+  dst, file_name, path_str, basename — ב שמתשהל ךירצ .םירדגומ אל הלא-dest, לע ריהצהלו std::string שדחה םשל ימוקמ.
+
+  קסידל הרזח בתוכ אל .3
+  .יונישה תא רומשל ידכ blkdevsim->write רסח — strncpy(fd.name, ...) ירחא
+
+  ךופה יגולה הנבמה .4
+  :ןוכנה רדסה .dest תא קדוב זאו ,הייקית איה src םא קדוב דוקה
+  )התוא רומשו( src תא אצמ -
+  שדח םש בשח → תמייק הייקית איה dest םא קודב -
+  src תמושר תא ןכדע -
+  הידלי לכ תא םג ןכדע → הייקית התייה src םא -
+
+  .הזה הנבמה םע שדחמ בותכל הסנ
+
+✻ Sautéed for 29s
+
+❯ קודבת ,יתנכדע                                                                                                                                                         
+
+  Read 1 file (ctrl+o to expand)
+
+● :וראשנש תויעב המכ שי
+
+  1. throw קרזנ דימת
+  .remove_dir-ב תישעש ומכ bool found הנתשמ ךירצ .חילצה move-השכ םג ,ץורי דימת אוה זא ,יאנת אלל האלולה ירחא אצמנ throw — 233 הרוש
+
+  תנכדעתמ אל המצע src תמושר .2
+  .ןשיה םשה םע ראשנ ומצע src לבא — תוימינפה תואלולב תישענ הדובעה לכ .הרזח תבתוכ אלו הלש fd.name תא הנשמ אל םעפ ףא לבא ,199 הרושב src תא תאצומ תינוציחה האלולה
+
+  3. if (fd.d == 1) — הכופה הקיגולה
+  .הייקית םא ןיבו ץבוק src םא ןיב ןוכנ הז .שדחה םשה היהי המ עבוק הז — תמייק הייקית איה dest םא קודבל אוה ןוכנה רבדה לבא .dest תא שפחמ זאו ,הייקית איה src םא קדוב דוקה
+
+  4. else branch יוגש
+  .src םש תא תונשל טושפ ךירצ else-ה .םידלי הל ןיא — ליגר ץבוק איה src םא לבא .src לש prefix םע םיצבק שפחמ דוקה ,)הייקית הניא src רמולכ( else-ל םיעיגמשכ
+
+  ---
+  :ןוכנה הנבמה
+  fd-ו offset רומש ,src אצמ → קורס .1
+  new_name בשח → d==1-ו םייק dest םא קודב → קורס .2
+  הרזח בותכ ,src.name = new_name ןכדע .3
+  דלי לכ ןכדע ,בוש קורס → הייקית התייה src םא .4
+
+✻ Brewed for 35s
+
+※ recap: Implementing Part B (mkdir/rmdir/mv) for MyFS. make_dir and remove_dir are done. The user needs to rewrite the move function with the correct structure: find 
+  src, check if dest is an existing directory, update src's name, then update children if src was a directory.
+
+❯ void MyFs::move(std::string src, std::string dest)                                                                                                                    
+  {                                                                                                                                                                     
+      bool found = 0;                                                                                                                                                   
+      for (int i = 0; i < 100; i++)                                                                                                                                     
+      {                                                                                                                                                                 
+          file_description fd;                                                                                                                                          
+          int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                              
+          blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                             
+          if (strcmp(fd.name, src.c_str()) == 0)                                                                                                                        
+          {                                                                                                                                                             
+              for (int i = 0; i < 100; i++)                                                                                                                             
+              {                                                                                                                                                         
+                  file_description fd;                                                                                                                                  
+                  int offset = START_TABLE_CONTENT + i * sizeof(file_description);                                                                                      
+                  blkdevsim->read(offset, sizeof(fd), (char *)&fd);                                                                                                     
+                  if (strcmp(fd.name, dest.c_str()) == 0 && fd.d == 1)                                                                                                  
+                  {                                                                                                                                                     
+                      std::string new_name = dest + "/" + basename(src);                                                                                                
+                      strncpy(src.name, new_name.c_str(), sizeof(fd.name));                                                                                             
+                      blkdevsim->write(offset, sizeof(fd), (char *)&fd);                                                                                                
+                  }                                                                                                                                                     
+              }                                                                                                                                                         
+                                                                                                                                                                        
+              strncpy(fd.name, src.c_str(), sizeof(fd.name));                                                                                                           
+              blkdevsim->write(offset, sizeof(fd), (char *)&fd);                                                                                                        
+              found = 1;                                                                                                                                                
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+      if (found == 1)                                                                                                                                                   
+      {                                                                                                                                                                 
+          throw std::runtime_error("didn't found src file/directory");                                                                                                  
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 33 lines from myfs.cpp in Visual Studio Code
+
+● :תויעב המכ שי ןיידע לבא ,הבוט תומדקתה
+
+  1. if (found == 1) — ךופה
+  .found == 0 ךירצ .אצמנ אלשכ אל ,אצמנשכ האיגש קרוז
+
+  2. src.name — היצליפמוק תאיגש
+  src אוה std::string, הדש ול ןיא .name. תויהל ךירצ הז fd.name תינוציחה האלולה לש.
+
+  3. basename(src) — יוגש סופיט
+  basename לבקמ char*, אל std::string. ךירצ src.c_str(). ךירצ םג #include <libgen.h>.
+
+  4. new_name ל עיגמ אל-strncpy ינוציחה
+  new_name ה לבא ,תימינפה האלולה ךותב בשוחמ-strncpy ב שמתשמ ץוחב-src.c_str() — לע ריהצהל ךירצ .ןשיה םשה תא םש דימת אוה רמולכ new_name ותוא לחתאל ,תימינפה האלולה ינפל
+  .הייקית איה dest םא ותוא תונשל תימינפה האלולבו ,dest-ל
+
+  src ידלי ןוכדע :רסח .5
+  ."/" + src-ב תוליחתמש תומושרה לכ תא תנכדעמש תפסונ האלול ךירצ ,הייקית איה src םא
+
+✻ Churned for 26s
+
+❯ קודבת ,יתנכדע                                                                                                                                                         
+  ⎿  ⧉ Selected 49 lines from myfs.cpp in Visual Studio Code
+
+● :תויגול תויעבו היצליפמוק תואיגש שי
+
+  1. throw תינוציחה האלולה ךותב ןיידע
+  if (found == 0) הניאש היצרטיא לכב האיגש קרזי — האלולה ךותב אצמנ src. האלולה ירחא ותוא רבעה.
+
+  2. strncpy(name, ...) — היצליפמוק תאיגש
+  name אוה std::string, אל char*. strncpy ל הפצמ-char*. תא קחמ name — ב שמתשה טושפ-fd.name תינוציחה האלולה לש.
+
+  3. new_name ל עיגמ אל-strncpy ינוציחה
+  new_name תימינפה האלולה ינפל וילע רהצה .ץוחב םייק אל אוה זא ,תימינפה האלולה ךותב רהצומ:
+  std::string new_name = dest;  // םש הנש טושפ :לדחמ תרירב
+  .new_name-ב שמתשי ינוציחה strncpy-ה .הייקית איה dest םא ותוא ןכדע קר תימינפה האלולה ךותבו
+
+  4. std::prefix = "/" src.c_str() — היצליפמוק תאיגש
+  :תויהל ךירצ
+  std::string prefix = src + "/";
+  .remove_dir-ב ומכ )strcmp אל( strncmp תויהל הכירצ הקידבה םגו
+
+  היוגש הקיגול — םידלי ןוכדע .5
+  .slashה ירחא םשה ראש + "/" + new_name :דלי לכל שדח םש תונבל ךירצ .ןשיה prefix-ה תא בתוכ אלא — new_name-ב src ףילחמ אל ,דלי םש ןכדעמשכ
+
+✻ Cogitated for 34s
+
+※ recap: Implementing Part B bonus (mkdir/rmdir/mv). The `move` function has 5 compile/logic errors listed above — fix them one by one, starting with moving the `throw`
+  outside the loop.   
+
+❯ תומישמל הז תא קרפנ אוב                                                                                                                                                
+
+● .תימינפה האלולה ינפל new_name תרהצה — #1-מ לחתה .תומישמ 5 שי
+
+✻ Sautéed for 38s
+
+❯ ?הרוק הז הרוש הזיאב  הצהר new_name לפני הלולאה הפנימית                                                                                                                
+
+  Read 1 file (ctrl+o to expand)
+
+● .)הצוחנ אל רבכ 202 הרוש( ;std::string name = fd.name םוקמב — 202 הרושב ;std::string new_name = dest ףיסוהל ךירצ .203 הרושב הליחתמ תימינפה האלולה
+
+✻ Crunched for 8s
+     
+❯ 2 המישמל ךישמת ,יתנכדע                                                                                                                                                
+  
+● :216 הרוש — #2 המישמ
+
+  strncpy(fd.name, src.c_str(), sizeof(fd.name));
+     
+  .)(new_name.c_str-ל )(src.c_str תא הנש
+     
+✻ Baked for 8s
+
+❯ 3 המישמ ,יתנכדע                                                                                                                                                       
+
+● .יחכונה דוקב 222-233 תורוש .הייקית ידלי ןוכדע — #3 המישמ
+
+  :םירבד ינש ןקתל ךירצ
+     
+  227-228 הרוש — prefix תקידב .א
+  std::prefix = "/" src.c_str();  // היצליפמוק תאיגש
+  :ל ןקת
+  std::string prefix = src + "/";
+  strncmp(fd.name, prefix.c_str(), prefix.size()) == 0-ל strcmp-מ הנש הקידבה תאו                                                                         
+
+  דלי לכל שדחה םשה .ב
+  :שדח םש תונבל ךירצ .ןשיה prefix-ה תא םש strncpy(fd.name, prefix.c_str(), ...) עגרכ
+  new_name + "/" + (ירחאש המ לכ src+"/" יחכונה םשב)
+  ;prefix: std::string child_suffix = std::string(fd.name).substr(prefix.size())-ה ירחאש קלחה תא איצוהל
+
+  .יל הארתו ןכדעת
+
+✻ Baked for 11s
+
+❯ שרדנה ןוקיתה תא יל רבסה                                                                                                                                               
+
+● .mv mydir newdir םישועו ,mydir/file_a ץבוק םע mydir הייקית שיש דיגנ
+
+  :תורקל ךירצ המ
+  - mydir → newdir 
+  - mydir/file_a → newdir/file_a
+     
+  :דלי לכל תושעל ךירצ דוקה המ
+  .strncmp םע הז ."/mydir"-ב ליחתמ הלש name-ה רמולכ — src לש דלי איה המושרהש תוהזל .1
+  .)"/mydir" ירחאש המ לכ( "file_a" איצוהל "mydir/file_a"-מ :prefix-ה ירחאש קלחה תא איצוהל .2
+  ."new_name + "/" + "file_a" = "newdir/file_a :שדח םש תונבל .3
+  .רומשלו fd.name-ל שדחה םשה תא בותכל .4
+
+  .prefix-ה ירחאש המ לכ תא ןתונ std::string(fd.name).substr(prefix.size()) זא ,)(prefix.size אוה הכרואו "/prefix = "mydir םא — substr איה תזורחממ קלח האיצומש היצקנופה
+
+✻ Worked for 12s
+
+※ recap: תייצקנופ תא םישמממ move םע םידלי תוהזל :הייקית ידלי ןוכדע ןוקית — 3 המישמב עגרכ .׳ב קלחב strncmp, ה תא איצוהל-suffix םע substr, מ שדח םש תונבלו-new_name + "/" 
+  + suffix.
+
+❯ 3 המישמ םע יבצמ המ קודבת                                                                                                                                              
+
+  Read 1 file (ctrl+o to expand)
+
+● :ןקתל ךירצ .ונכדוע אל ןיידע 227-231 תורוש
+
+  :היצליפמוק תאיגש — 227 הרוש
+  std::string prefix = src + "/";
+
+  :strncmp-ל strcmp ףלחה — 228 הרוש
+  if (strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
+
+  :דליל שדח םש הנב — 229-231 תורוש
+  std::string child_suffix = std::string(fd.name).substr(prefix.size());
+  std::string child_new_name = new_name + "/" + child_suffix;
+  strncpy(fd.name, child_new_name.c_str(), sizeof(fd.name));
+
+✻ Sautéed for 9s
+
+❯ וישכע קודב                                                                                                                                                            
+
+  Read 1 file (ctrl+o to expand)
+
+● .קסידל רמשנ אלו ןורכיזב ראשנ יונישה הז ילב .232 הרושב strncpy-ה ירחא blkdevsim->write רסח לבא — טעמכ
+
+  .גאב אל הז לבא ,ןטק רופישל האלולה ינפל ותוא ריבעהל רשפא .היצרטיא לכב שדחמ בשוחמ רמולכ ,)227 הרוש( האלולה ךותב רהצומ prefix — בל םיש םג
+     
+✻ Crunched for 15s
+     
+❯ תעכ קודב                                                                                                                                                              
+
+  Read 1 file (ctrl+o to expand)
+
+● .sizeof תויהל ךירצ .תועטב תירבע תוא הסנכנ — eofעsiz :232 הרושב הדלקה תאיגש שי
+
+  .5-ו 4 תומישמ תא קודבנ זאו ןקת
+     
+✻ Cooked for 8s
+     
+❯ 4 המישמל ךישמת ,יתנקת                                                                                                                                                 
+
+  Read 1 file (ctrl+o to expand)
+
+● .תינוציחה האלולה ירחא ,239 הרושב אצמנ throw-ה — העצוב רבכ #4 המישמ
+
+● .dest תא תשפחמש תימינפה האלולהמ blkdevsim->write תרסה — #5 המישמל םירבוע
+
+  Read 1 file (ctrl+o to expand)
+
+● .new_name תא בשחל קר הרומא תימינפה האלולה .יוגש הזו ,המצע dest תמושר תא הנשמו תבתוכ תימינפה האלולה — 211-212 תורוש
+
+  :ךירצ
+  )dest לע write-ו strncpy( 211-212 תורוש תא קוחמל .1
+  ינוציחה הנתשמה תא ןכדעיש ידכ וינפלמ std::string תא רסה — 202 הרושמ ינוציחה new_name-ה תא ריתסמש 210 הרושב ימינפ std::string new_name שיש בל םישל .2
+     
+✻ Brewed for 23s
+
+❯ 5 המישמל ךישמת ,יתנכדע                                                                                                                                                
+  
+  Read 1 file (ctrl+o to expand)
+
+● .ןוכנ הארנ דוקה .ומלשוה תומישמה 5 לכ
+
+  ?ךישמנ .קודבלו תונבל זאו vfs.cpp-ל תודוקפה תא ףיסוהל ךירצ וישכע
+  
+● How is Claude doing this session? (optional)
+✻ Churned for 11s
+
+❯ move דוקל תורעה ףיסונ אוב עגר                                                                                                                                         
+
+✻ Flowing… 
+
+● How is Claude doing this session? (optional)
+● .ןוכנ הארנ דוקה .ומלשוה תומישמה 5 לכ
+
+  ?ךישמנ .קודבלו תונבל זאו vfs.cpp-ל תודוקפה תא ףיסוהל ךירצ וישכע
+
+✻ Churned for 11s
+
+❯ move דוקל תורעה ףיסונ אוב עגר                                                                                                                                         
+
+● :move ךותב תורעהב ריבסהל יאדכש תודוקנה
+
+  1. std::string new_name = dest — איה לדחמה תרירב המל dest
+  המלו תקדוב איה המ — תימינפה האלולה .2
+  3. if (fd.d == 1) תויקיתל אקווד תפסונ האלול ךירצ המל — הביתכה רחאל
+  4. substr(prefix.size()) — המלו איצומ הז המ
+
+  .המ אל ,המל ריבסהל תוכירצ ןה — ךמצעב תורעהה תא בותכל הסנ
+
+✻ Cogitated for 11s
+
+❯ יתישע                                                                                                                                                                 
+
+  Read 1 file (ctrl+o to expand)
+
+● default: rename directly to dest; overridden below if dest // :ומכ והשמ רתוי יאדכ .המל אל ,המ ריבסמ "change it to the new name of it" — 202 הרוש לע תחא הרעה .בוט הארנ
+  is an existing directory.
+
+  .mkdir, rmdir, mv תודוקפה תא ףיסוהל — vfs.cpp-ל וישכע .ךישמהל רשפא ,קד הז לבא
+  
+✻ Baked for 8s
+
+❯ vfs.cpp-ל תודוקפה תא ףיסות                                                                                                                                            
+
+● .הנבמה תא קיתעתו touch וא rm ומכ תומייקה תודוקפה לע לכתסת — דואמ טושפ הז לבא .ךליבשב vfs.cpp-ב handlers-ה תא בותכל לוכי אל ינא הלטמה יללכ יפל
+  
+  :ךירצ השדח הדוקפ לכל
+  )"const std::string MKDIR_CMD = "mkdir ומכ( הדוקפ םש עובק ףיסוהל .1
+  HELP_STRING-ל התוא ףיסוהל .2
+  MyFs-ב המיאתמה היצקנופל ארוקש else if ףיסוהל .3
+
+  .יל הארתו בותכל הסנ
+
+✻ Sautéed for 8s
+
+※ recap: לש 'ב קלח םישמממ MyFS — mkdir/rmdir/mv. myfs.cpp ל תודוקפה שולש תא ףיסוהל איה האבה המישמה ,םלשוה-vfs.cpp.
+
+❯ #include "vfs.h"                                                                                                                                                      
+                                                                                                                                                                        
+  #include <iostream>                                                                                                                                                   
+  #include <sstream>                                                                                                                                                    
+                                                                                                                                                                        
+  const std::string FS_NAME = "myfs";                                                                                                                                   
+                                                                                                                                                                        
+  const std::string LIST_CMD = "ls";                                                                                                                                    
+  const std::string CONTENT_CMD = "cat";                                                                                                                                
+  const std::string CREATE_FILE_CMD = "touch";                                                                                                                          
+  const std::string EDIT_CMD = "edit";                                                                                                                                  
+  const std::string REMOVE_CMD = "rm";                                                                                                                                  
+  const std::string HELP_CMD = "help";                                                                                                                                  
+  const std::string EXIT_CMD = "exit";                                                                                                                                  
+  const std::string MKDIR_CMD = "mkdir";                                                                                                                                
+  const std::string RMDIR_CMD = "rmdir";                                                                                                                                
+  const std::string MV_CMD = "mv";                                                                                                                                      
+                                                                                                                                                                        
+  const std::string HELP_STRING = "The following commands are supported: \n" + LIST_CMD + " [<directory>] - list directory content. \n" + CONTENT_CMD + " <path> - show 
+  file content. \n" + CREATE_FILE_CMD + " <path> - create empty file. \n" + EDIT_CMD + " <path> - re-set file content. \n" + REMOVE_CMD + " <path> - remove file. \n"   
+  + HELP_CMD + " - show this help messege. \n" + MKDIR_CMD + " <path> - create empty dirctory. \n" + RMDIR_CMD + " <path> - remove dirctory. \n" + MV_CMD + " <path> -  
+  change name of file/directory. \n" + EXIT_CMD + " - gracefully exit. \n";                                                                                             
+                                                                                                                                                                        
+  std::vector<std::string> split_cmd(std::string cmd)                                                                                                                   
+  {                                                                                                                                                                     
+      std::stringstream ss(cmd);                                                                                                                                        
+      std::string part;                                                                                                                                                 
+      std::vector<std::string> ans;                                                                                                                                     
+                                                                                                                                                                        
+      while (std::getline(ss, part, ' '))                                                                                                                               
+          ans.push_back(part);                                                                                                                                          
+                                                                                                                                                                        
+      return ans;                                                                                                                                                       
+  }                                                                                                                                                                     
+                                                                                                                                                                        
+  void run_vfs(MyFs &fs)                                                                                                                                                
+  {                                                                                                                                                                     
+      std::cout << "Welcome to " << FS_NAME << std::endl;                                                                                                               
+      std::cout << "To get help, please type 'help' on the prompt below." << std::endl;                                                                                 
+      std::cout << std::endl;                                                                                                                                           
+                                                                                                                                                                        
+      bool exit = false;                                                                                                                                                
+      while (!exit)                                                                                                                                                     
+      {                                                                                                                                                                 
+          try                                                                                                                                                           
+          {                                                                                                                                                             
+              std::string cmdline;                                                                                                                                      
+              std::cout << FS_NAME << "$ ";                                                                                                                             
+              std::getline(std::cin, cmdline, '\n');                                                                                                                    
+              if (cmdline == std::string(""))                                                                                                                           
+                  continue;                                                                                                                                             
+                                                                                                                                                                        
+              std::vector<std::string> cmd = split_cmd(cmdline);                                                                                                        
+                                                                                                                                                                        
+              // Add the relevant calls to MyFs object in these ifs                                                                                                     
+                                                                                                                                                                        
+              if (cmd[0] == EXIT_CMD)                                                                                                                                   
+              {                                                                                                                                                         
+                  exit = true;                                                                                                                                          
+              }                                                                                                                                                         
+              else if (cmd[0] == HELP_CMD)                                                                                                                              
+              {                                                                                                                                                         
+                  std::cout << HELP_STRING;                                                                                                                             
+              }                                                                                                                                                         
+              else if (cmd[0] == LIST_CMD)                                                                                                                              
+              {                                                                                                                                                         
+                  if (cmd.size() > 1)                                                                                                                                   
+                  {                                                                                                                                                     
+                      fs.list_dir(cmd[1]);                                                                                                                              
+                  }                                                                                                                                                     
+                  else                                                                                                                                                  
+                  {                                                                                                                                                     
+                      fs.list_dir("/");                                                                                                                                 
+                  }                                                                                                                                                     
+              }                                                                                                                                                         
+              else if (cmd[0] == CREATE_FILE_CMD)                                                                                                                       
+              {                                                                                                                                                         
+                  fs.create_file(cmd[1], false);                                                                                                                        
+              }                                                                                                                                                         
+              else if (cmd[0] == CONTENT_CMD)                                                                                                                           
+              {                                                                                                                                                         
+                  std::cout << fs.get_content(cmd[1]);                                                                                                                  
+              }                                                                                                                                                         
+              else if (cmd[0] == EDIT_CMD)                                                                                                                              
+              {                                                                                                                                                         
+                  std::cout << "Enter new file content" << std::endl;                                                                                                   
+                  ;                                                                                                                                                     
+                  std::string content;                                                                                                                                  
+                  std::getline(std::cin, content);                                                                                                                      
+                  fs.set_content(cmd[1], content + "\n");                                                                                                               
+              }                                                                                                                                                         
+              else if (cmd[0] == REMOVE_CMD)                                                                                                                            
+              {                                                                                                                                                         
+                  fs.remove_file(cmd[1]);                                                                                                                               
+              }                                                                                                                                                         
+              else if (cmd[0] == MKDIR_CMD)                                                                                                                             
+              {                                                                                                                                                         
+                  fs.make_dir(cmd[1]);                                                                                                                                  
+              }                                                                                                                                                         
+              else if (cmd[0] == RMDIR_CMD)                                                                                                                             
+              {                                                                                                                                                         
+                  fs.remove_dir(cmd[1]);                                                                                                                                
+              }                                                                                                                                                         
+              else if (cmd[0] == MV_CMD)                                                                                                                                
+              {                                                                                                                                                         
+                  fs.move(cmd[1], cmd[2]);                                                                                                                              
+              }                                                                                                                                                         
+              else                                                                                                                                                      
+              {                                                                                                                                                         
+                  std::cout << "unknown command: " << cmd[0] << std::endl;                                                                                              
+              }                                                                                                                                                         
+          }                                                                                                                                                             
+          catch (std::runtime_error &e)                                                                                                                                 
+          {                                                                                                                                                             
+              std::cout << e.what() << std::endl;                                                                                                                       
+          }                                                                                                                                                             
+      }                                                                                                                                                                 
+  }                                                                                                                                                                     
+  ⎿  ⧉ Selected 115 lines from vfs.cpp in Visual Studio Code
+
+● .סורקת תינכותה ,דעי ילב mv file_a דילקי שמתשמה םא .םיטנמוגרא ינש שיש הקידב אלל cmd[2]-ב שמתשמ mv — דחא רבדל בל םיש .בוט הארנ
+
+  :האירקה ינפל הקידב ףסוה
+  if (cmd.size() < 3) { std::cout << "usage: mv <src> <dest>" << std::endl; }
+  else { fs.move(cmd[1], cmd[2]); }
+
+  .טלק לש הצק ירקמב לופיט תושקבמ תויחנהה — 'וכו mkdir, rmdir, touch-ב תמייק היעב התוא
+
+  :קודבו הנב — ןקתתש ירחא
+  cmake -S . -B build && cmake --build build && rm -f /tmp/test_myfs && ./build/myfs /tmp/test_myfs
+
+✻ Sautéed for 15s
+
+❯ mkdir,rmdir,touch ל ןוקיתה המ                                                                                                                                         
+
+● :cmd[1] ינפל דחא טנמוגרא תוחפל שיש קודב — ןורקיע ותוא
+  
+  else if (cmd[0] == MKDIR_CMD)
+  {
+      if (cmd.size() < 2) { std::cout << "usage: mkdir <path>" << std::endl; }
+      else { fs.make_dir(cmd[1]); }
+  }
+
+  .היצקנופה תאו טסקטה תא הנש קר — touch-ו rmdir-ל תינבת ותוא
+
+✻ Crunched for 4s
+
+❯ cmdמ דחא טנמוגרא קר םילבקמ, הקידב ךירצ touchב המל                                                                                                                     
+
+● .cmd.size() < 2 איה תיטנוולרה הקידבה .דחא טנמוגרא םילבקמ םלוכ touch, cat, edit, rm, mkdir, rmdir — קדוצ
+  
+  mv ךירצ דבל cmd.size() < 3 םיטנמוגרא ינש לבקמ אוה יכ.
+
+✻ Cogitated for 3s
+
+※ recap: לש 'ב קלח םישמממ MyFS (mkdir/rmdir/mv). myfs.cpp ו-vfs.cpp דבועו לפמקתמ דוקהש קודבלו תונבל אוה אבה דעצה — ונכדוע.
+  
+❯ קודבתו הנבת ,יתנכדע                                                                                                                                                   
+
+● Bash(cd "/mnt/c/Users/amit ginzberg/Documents/Amit_PC/Summaries/Computer_Science_Tel_Hai/Year_B/Exellence/linux/linux-task04-amitginz" && cmake -S . -B build &&
+      cmak…)
+  ⎿  Error: Exit code 1
+     /usr/bin/bash: line 1: cd: /mnt/c/Users/amit ginzberg/Documents/Amit_PC/Summaries/Computer_Science_Tel_Hai/Year_B/Exellence/linux/linux-task04-amitginz: No such 
+     file or directory
+ 
+● :ךמצעב ץרה .WSL-ב ץורל הכירצ היינבה
+  
+  cmake -S . -B build && cmake --build build
+  
+  .שי םא היצליפמוק תואיגש לע חוודת זאו
+
+✻ Cogitated for 8s
+
+❯ ubuntuב ץירמ ינא                                                                                                                                                      
+
+● :ץרה זא
+  
+  cmake -S . -B build && cmake --build build
+
+  .תואיגש לע חוודתו טקיורפה תייקיתב
+
+✻ Baked for 3s
+
+❯ cmake -S . -B build && cmake --build build                                                                                                                            
+  -- Configuring done (0.1s)                                                                                                                                            
+  -- Generating done (0.2s)                                                                                                                                             
+  -- Build files have been written to: /mnt/c/Users/amit                                                                                                                
+  ginzberg/Documents/Amit_PC/Summaries/Computer_Science_Tel_Hai/Year_B/Exellence/linux/linux-task04-amitginz/build                                                      
+  [ 20%] Building CXX object CMakeFiles/myfs.dir/myfs.cpp.o                                                                                                             
+  [ 40%] Building CXX object CMakeFiles/myfs.dir/myfs_main.cpp.o                                                                                                        
+  [ 60%] Building CXX object CMakeFiles/myfs.dir/vfs.cpp.o                                                                                                              
+  [ 80%] Linking CXX executable myfs                                                                                                                                    
+  [100%] Built target myfs                                                                                                                                              
+
+● :קודבת וישכע .החלצהב הנבנ
+
+  rm -f /tmp/test_myfs && ./build/myfs /tmp/test_myfs
+
+  :תושדחה תודוקפה תא הסנתו
+  mkdir mydir
+  ls
+  touch mydir/file_a
+  ls
+  mv mydir newdir
+  ls
+  rmdir newdir
+  ls
+
+✻ Sautéed for 4s
+
+❯ Did not find myfs instance on blkdev                                                                                                                                  
+  Creating...                                                                                                                                                           
+  Finished!                                                                                                                                                             
+  Welcome to myfs                                                                                                                                                       
+  To get help, please type 'help' on the prompt below.                                                                                                                  
+                                                                                                                                                                        
+  myfs$ mkdir mydir                                                                                                                                                     
+  myfs$ ls                                                                                                                                                              
+  mydir      0                                                                                                                                                          
+  myfs$ touch mydir/file_a                                                                                                                                              
+  myfs$ ls                                                                                                                                                              
+  mydir      0                                                                                                                                                          
+  mydir/file_a      0                                                                                                                                                   
+  myfs$ mv mydir newdir                                                                                                                                                 
+  myfs$ ls                                                                                                                                                              
+  newdir      0                                                                                                                                                         
+  newdir/file_a      0                                                                                                                                                  
+  myfs$ rmdir newdir                                                                                                                                                    
+  myfs$ ls                                                                                                                                                              
+  myfs$                                                                                                                                                                 
+
+● :ןוכנ תודבוע תודוקפה לכ !ןיוצמ דבוע
+
+  - mkdir הייקית רצוי ✓
+  - ls תויקיתו םיצבק גיצמ ✓
+  - touch הייקית ךותב ץבוק רצוי ✓
+  - mv םידליה לכ תא ןכדעמו הייקית םש הנשמ ✓
+  - rmdir הנכות לכו הייקית קחומ ✓
+
+  .)לכה ונקחמ יכ( קיר ls-הש תמאתו ץבוק ותוא םע בוש ץרה — תוצרה ןיב רמשנ עדימהש םג קודבת וישכע
+
+✻ Worked for 6s
+
+❯ ./build/myfs /tmp/test_myfs                                                                                                                                           
+  Welcome to myfs                                                                                                                                                       
+  To get help, please type 'help' on the prompt below.                                                                                                                  
+                                                                                                                                                                        
+  myfs$ ls                                                                                                                                                              
+  myfs$                                                                                                                                                                 
+
+● ✓ תוצרה ןיב רמשנ עדימה — הלועמ
+
+  :תושעל ראשנ .ןכומ טקיורפה
+  'ב קלח לש םייונישל שופו טימוק .1
+  )תויקית( 'ב קלח םע ןכדועמ README-הש אדוול .2
+
+  ?טימוק תושעל זאו README-ה תא ןכדעל הצור
+
+✻ Crunched for 5s
+
+❯ ןיידע ןיקת דבוע א קלחש םיעדוי ךיא עגר                                                                                                                                 
+
+● :ףדב המגודהמ הקידבה תא ץירת
+  
+  rm -f /tmp/test_myfs && ./build/myfs /tmp/test_myfs
+
+  :הסנתו
+  touch file_a
+  edit file_a
+  This is some file content
+  ls
+  touch file_b
+  ls
+  cat file_a
+  exit
+
+  :רמשנ עדימהש קודבו ץבוק ותוא םע בוש ץרה זאו
+  ls
+  cat file_a
+
+✻ Churned for 8s
+
+❯ myfs$ touch file_a                                                                                                                                                    
+  myfs$ edit file_a                                                                                                                                                     
+  Enter new file content                                                                                                                                                
+  This is some file content                                                                                                                                             
+  myfs$ ls                                                                                                                                                              
+  file_a      26                                                                                                                                                        
+  myfs$ touch file_b                                                                                                                                                    
+  myfs$ ls                                                                                                                                                              
+  file_a      26                                                                                                                                                        
+  file_b      0                                                                                                                                                         
+  myfs$ cat file_a                                                                                                                                                      
+  This is some file content                                                                                                                                             
+  myfs$ exit                                                                                                                                                            
+  amit_ginzberg@DESKTOP-K2N54QH:/mnt/c/Users/amit ginzberg/Documents/Amit_PC/Summaries/Computer_Science_Tel_Hai/Year_B/Exellence/linux/linux-task04-amitginz$           
+  ./build/myfs /tmp/test_myfs                                                                                                                                           
+  Welcome to myfs                                                                                                                                                       
+  To get help, please type 'help' on the prompt below.                                                                                                                  
+                                                                                                                                                                        
+  myfs$ ls                                                                                                                                                              
+  file_a      26                                                                                                                                                        
+  file_b      0                                                                                                                                                         
+  myfs$ cat file_a                                                                                                                                                      
+  This is some file content                                                                                                                                             
+  myfs$                                                                                                                                                                 
+
+● ✓ ףדב המגודל ההז — םלשומ
+
+  ?שופו ,README ןוכדע ,טימוק וישכע .ןיקת דבוע 'א קלח לכ
+
+✻ Worked for 3s
+
+❯ שופו טימוק זאו README ןכדע                                                                                                                                            
+
+  Read 1 file (ctrl+o to expand)
+
+● Write(README.md)
+  ⎿  Added 60 lines, removed 31 lines
+       1 -# my-fs-starter-code                                                                                                                                   
+                                                                                                                                              טקייורפה תטרמ#- 2  
+                                                                                    )...touch,ls,rm,cat( תויסיסב תויצקנופ םע הלעפה תכרעמ לש םיצבק תכרעמ שממל- 3  
+                                                                                                                                           ץירהלו לפמקל ךיא#- 4  
+       5 -cmake -S . -B build                                                                                                                                    
+       6 -cmake --build build                                                                                                                                    
+       7 - ./build/myfs /tmp/myfile                                                                                                                              
+       8 -  myfs$ touch hello                                                                                                                                    
+       9 -  myfs$ edit hello                                                                                                                                     
+      10 -  myfs$ ls                                                                                                                                             
+                                                                                                                                              םיצבקה שומימ #- 11 
+                                                                                                                vfs.cpp-ו myfs.cpp ו myfs.h םיצבקה תא יתשמימ- 12 
+                                                                     format(),create_file,get_content,set_content,list_dir,remove_file :תויצקנופה תא תוללוכה- 13 
+                                                                                                                                   struct file-descriptionהו- 14 
+                                                                                                                םשו לדוג,םוקימ:ץבוק לכ לע םינותנ ןסחאל הרטמב- 15 
+                                                                                                                                     ןורכזב עדימה רמשנ ךיא #- 16 
+      17 -## How data is stored                                                                                                                                  
+       1 +# MyFS - Filesystem Simulator                                                                                                                          
+       2  
+      19 -  The data is stored in a binary file (block device) of 1MB.                                                                                           
+      20 -  The layout is as follows:                                                                                                                            
+                                                                                                                                             טקיורפה תרטמ ##+ 3  
+                                                         .Block Device רוטלומיס יבג לע userspace תביבסב ,סקוניל תביבסב הלעפה תכרעמ לש הטושפ םיצבק תכרעמ שממל+ 4  
+                                                                                                   .VFS-ו ,Block Device, Filesystem :תובכש שולש ללוכ טקיורפה+ 5  
+       6  
+      22 -  Bytes 0-4:      Header (magic "MYFS" + version byte)                                                                                                 
+      23 -  Bytes 5-3204:   File table - 100 entries x 32 bytes each                                                                                             
+      24 -  Bytes 3205-1MB: Data area - file contents                                                                                                            
+                                                                                                                                         ץירהלו לפמקל ךיא ##+ 7  
+       8 +```bash                                                                                                                                                
+       9 +cmake -S . -B build                                                                                                                                    
+      10 +cmake --build build                                                                                                                                    
+      11 +./build/myfs /tmp/myfile                                                                                                                               
+      12 +```                                                                                                                                                    
+      13  
+      26 -  Each entry (32 bytes):                                                                                                                               
+      27 -  - name[21]    : file name (null-terminated, max 20 chars)                                                                                            
+      28 -  - padding[3]  : alignment padding                                                                                                                    
+      29 -  - size[4]     : file content size in bytes (uint32_t)                                                                                                
+      30 -  - location[4] : offset of file content in the data area (uint32_t)                                                                                   
+                                                                                                                                             שומיש תמגוד ###+ 14 
+      15 +```                                                                                                                                                    
+      16 +myfs$ touch file_a                                                                                                                                     
+      17 +myfs$ edit file_a                                                                                                                                      
+      18 +Enter new file content                                                                                                                                 
+      19 +Hello World                                                                                                                                            
+      20 +myfs$ ls                                                                                                                                               
+      21 +file_a      12                                                                                                                                         
+      22 +myfs$ cat file_a                                                                                                                                       
+      23 +Hello World                                                                                                                                            
+      24 +myfs$ exit                                                                                                                                             
+      25 +```                                                                                                                                                    
+      26  
+      32 -  An empty entry is identified by name[0] == '\0'.                                                                                                     
+      33 -  File i stores its content at offset: 3205 + i * 10453.                                                                                               
+                                                                                                                                             ושמומש םיצבק ##+ 27 
+      28  
+                                                                                                                                       :ב קלח תא יתשמימ םאה#- 35 
+                                                                                                                                                     אל עגרכ- 36 
+      29   No newline at end of file
+      30 +- **myfs.h** — ה תרדגה-struct `file_description` ה תבכש תויצקנופ תורהצהו-Filesystem                                                                    
+      31 +- **myfs.cpp** — ה תבכש שומימ-Filesystem: `format`, `create_file`, `get_content`, `set_content`, `list_dir`, `remove_file`, `make_dir`, `remove_dir`, `
+         +move`                                                                                                                                                  
+      32 +- **vfs.cpp** — ה תבכש שומימ-VFS: תויצקנופל שמתשמ תודוקפ יופימו תודוקפ תאלול MyFs                                                                      
+      33 +                                                                                                                                                       
+                                                                                                                                   ןורכיזב עדימה רמשנ ךיא ##+ 34 
+      35 +                                                                                                                                                       
+                                                                                                           .1MB לדוגב )block device( יראניב ץבוקב רמשנ עדימה+ 36 
+      37 +                                                                                                                                                       
+                                                                                                                                              קסידה הנבמ ###+ 38 
+      39 +                                                                                                                                                       
+      40 +```                                                                                                                                                    
+      41 +Bytes 0-5:      Header (magic "MYFS" + version byte)                                                                                                   
+      42 +Bytes 6-3605:   File table - 100 entries x 36 bytes each                                                                                               
+      43 +Bytes 3606-1MB: Data area - file contents                                                                                                              
+      44 +```                                                                                                                                                    
+      45 +                                                                                                                                                       
+                                                                                                                                )bytes 36( המושר לכ הנבמ ###+ 46 
+      47 +```                                                                                                                                                    
+      48 +- name[21]    : הייקית/ץבוקה םש (null-terminated, םיוות 20 דע)                                                                                         
+      49 +- padding[3]  : רושיי                                                                                                                                  
+      50 +- size[4]     : םיתבב ןכותה לדוג (uint32_t)                                                                                                            
+      51 +- location[4] : offset םינותנה רוזאב ןכותה לש (uint32_t)                                                                                               
+      52 +- d[1]        : )ץבוק = 0 ,הייקית = 1( הייקית ןומיס                                                                                                    
+      53 +- padding[3]  : רושיי                                                                                                                                  
+      54 +```                                                                                                                                                    
+      55 +                                                                                                                                                       
+                                                                                                                     .`'name[0] == '\0` יפל ההוזמ הקיר המושר+ 56 
+      57 +                                                                                                                                                       
+                                                                                                   .`dirname/filename` טמרופב םש םע םירמשנ הייקית ךותב םיצבק+ 58 
+      59 +                                                                                                                                                       
+                                                                                                                                   תויקיתב הכימת — 'ב קלח ##+ 60 
+      61 +                                                                                                                                                       
+                                                                                                                                       :תודוקפ 3 ופסונ !שמומ+ 62 
+      63 +                                                                                                                                                       
+      64 +- **`mkdir <path>`** — תמייק רבכ םא האיגש .השדח הייקית תריצי.                                                                                          
+      65 +- **`rmdir <path>`** — תמייק אל םא האיגש .הכותבש םיצבקה לכו הייקית תקיחמ.                                                                              
+      66 +- **`mv <src> <dest>`** — םא .הייקית וא ץבוק םש יוניש/תזזה `dest` םא .הכותל רבעומ ץבוקה ,תמייק הייקית איה `src` ג םינכדעתמ הכותבש םיצבקה לכ ,הייקית איה
+                                                                                                                                                       .םה ם+    
+
+● :שופו טימוקל תודוקפ וישכע .יתנכדע
+
+  git add myfs.h myfs.cpp vfs.cpp README.md
+  git commit -m "Add Part B: mkdir, rmdir, mv with directory support"
+  git push origin solution
+
+✻ Cooked for 34s
+
+❯ ןשיה readme.md תא האור ינא המל                                                                                                                                        
+
+  Read 1 file (ctrl+o to expand)
+
+● .IDE-ב ץבוקה תא שדחמ חותפלו רוגסל הסנ .הגוצתה תא ןנער אל ךלש IDE-ה ילוא .שדחה README-ה אוה האור ינאש המ — החלצהב ןכדוע ץבוקה
+
+✻ Worked for 10s
+
+● How is Claude doing this session? (optional)
+  1: Bad    2: Fine   3: Good   0: Dismiss
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ שופו טימוק השע
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  gh auth login · ← for agents                                                                                                                          ⧉ In README.md

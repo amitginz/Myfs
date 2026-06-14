@@ -6,18 +6,19 @@
 #include <stdint.h>
 #include "blkdev.h"
 
-static const int MAX_FILES = 100;
-static const int BLOCK_SIZE = 29; // sizeof(file_description)
-static const int START_TABLE_CONTENT = 5;
-static const int START_DATA = 5 + 100 * 32;
-static const int MAX_FILE_SIZE = (1024 * 1024 - 3205) / 100;
-
 struct file_description
 {
 	char name[21];
 	uint32_t size;
 	uint32_t location;
+	bool d;
 };
+
+static const int MAX_FILES = 100;
+static const int BLOCK_SIZE = sizeof(file_description); // sizeof(file_description)
+static const int START_TABLE_CONTENT = 6;
+static const int START_DATA = START_TABLE_CONTENT + MAX_FILES * sizeof(file_description);
+static const int MAX_FILE_SIZE = (1024 * 1024 - START_DATA) / 100;
 
 class MyFs
 {
@@ -76,6 +77,12 @@ public:
 	 * @return
 	 */
 	void remove_file(std::string path_str);
+
+	void make_dir(std::string path_str);
+
+	void remove_dir(std::string path_str);
+
+	void move(std::string src, std::string dest);
 
 private:
 	/**
