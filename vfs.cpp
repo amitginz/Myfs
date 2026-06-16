@@ -43,7 +43,8 @@ void run_vfs(MyFs &fs)
 		{
 			std::string cmdline;
 			std::cout << FS_NAME << "$ ";
-			std::getline(std::cin, cmdline, '\n');
+			if (!std::getline(std::cin, cmdline, '\n'))
+				break;
 			if (cmdline == std::string(""))
 				continue;
 

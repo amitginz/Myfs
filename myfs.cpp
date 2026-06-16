@@ -34,7 +34,7 @@ void MyFs::format()
 	file_description fd;
 	memset(&fd, 0, sizeof(fd));
 	// zero all file table entries so name[0]=='\0' marks every slot as free
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -45,7 +45,7 @@ void MyFs::format()
 // directory param unused: directory creation is handled by make_dir
 void MyFs::create_file(std::string path_str, bool directory)
 {
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -54,7 +54,7 @@ void MyFs::create_file(std::string path_str, bool directory)
 			throw std::runtime_error("error: couldn't create a file,file already exists");
 	}
 
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -72,7 +72,7 @@ void MyFs::create_file(std::string path_str, bool directory)
 std::string MyFs::get_content(std::string path_str)
 {
 
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -86,12 +86,12 @@ std::string MyFs::get_content(std::string path_str)
 			return std::string(buffer.data(), fd.size);
 		}
 	}
-	throw std::runtime_error("file not found");
+	throw std::runtime_error("error: file not found");
 }
 
 void MyFs::set_content(std::string path_str, std::string content)
 {
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 
 		file_description fd;
@@ -113,12 +113,12 @@ void MyFs::set_content(std::string path_str, std::string content)
 			return;
 		}
 	}
-	throw std::runtime_error("didn't set content");
+	throw std::runtime_error("error: file not found");
 }
 
 void MyFs::list_dir(std::string path_str)
 {
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -136,7 +136,7 @@ void MyFs::list_dir(std::string path_str)
 				std::string prefix = path_str + "/";
 				if (strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
 				{
-					std::cout << fd.name << "      " << fd.size << std::endl;
+					std::cout << (fd.name + prefix.size()) << "      " << fd.size << std::endl;
 				}
 			}
 		}
@@ -145,7 +145,7 @@ void MyFs::list_dir(std::string path_str)
 
 void MyFs::remove_file(std::string path_str)
 {
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -160,12 +160,12 @@ void MyFs::remove_file(std::string path_str)
 			return;
 		}
 	}
-	throw std::runtime_error("didn't remove the file");
+	throw std::runtime_error("error: file not found");
 }
 
 void MyFs::make_dir(std::string path_str)
 {
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -174,7 +174,7 @@ void MyFs::make_dir(std::string path_str)
 			throw std::runtime_error("error: couldn't create a directory,directory already exists");
 	}
 
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -196,7 +196,7 @@ void MyFs::remove_dir(std::string path_str)
 {
 	// must scan all entries to delete both the dir and its children
 	bool deleted = 0;
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -214,14 +214,14 @@ void MyFs::remove_dir(std::string path_str)
 
 	if (deleted == 0)
 	{
-		throw std::runtime_error("didn't remove the directory");
+		throw std::runtime_error("error: directory not found");
 	}
 }
 
 void MyFs::move(std::string src, std::string dest)
 {
 	bool found = 0;
-	for (int i = 0; i < 100; i++)
+	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
 		int offset = START_TABLE_CONTENT + i * sizeof(file_description);
@@ -230,7 +230,7 @@ void MyFs::move(std::string src, std::string dest)
 		{
 			// default: rename directly to dest; overridden below if dest is an existing directory
 			std::string new_name = dest;
-			for (int j = 0; j < 100; j++)
+			for (int j = 0; j < MAX_FILES; j++)
 			{
 				file_description tmp;
 				int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
@@ -243,8 +243,14 @@ void MyFs::move(std::string src, std::string dest)
 				}
 			}
 
+			if (new_name == src)
+			{
+				found = 1;
+				continue;
+			}
+
 			// reject move if destination name already exists
-			for (int j = 0; j < 100; j++)
+			for (int j = 0; j < MAX_FILES; j++)
 			{
 				file_description tmp;
 				int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
@@ -261,7 +267,7 @@ void MyFs::move(std::string src, std::string dest)
 			if (fd.d == 1)
 			{
 				std::string prefix = src + "/";
-				for (int j = 0; j < 100; j++)
+				for (int j = 0; j < MAX_FILES; j++)
 				{
 					file_description tmp;
 					int tmp_offset = START_TABLE_CONTENT + j * sizeof(file_description);
@@ -279,6 +285,6 @@ void MyFs::move(std::string src, std::string dest)
 	}
 	if (found == 0)
 	{
-		throw std::runtime_error("didn't found src file/directory");
+		throw std::runtime_error("error: source file/directory not found");
 	}
 }

@@ -15,7 +15,6 @@ struct file_description
 };
 
 static const int MAX_FILES = 100;
-static const int BLOCK_SIZE = sizeof(file_description); // sizeof(file_description)
 static const int START_TABLE_CONTENT = 5;
 static const int START_DATA = START_TABLE_CONTENT + MAX_FILES * sizeof(file_description);
 static const int MAX_FILE_SIZE = (1024 * 1024 - START_DATA) / 100;
