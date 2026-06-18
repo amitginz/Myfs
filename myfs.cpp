@@ -4,6 +4,10 @@
 #include <math.h>
 #include <sstream>
 #include <vector>
+
+// On-disk layout: [header 5B][file table 100 x sizeof(file_description)][data area]
+// Files inside a directory are stored with their full path as the name (e.g. "dirname/filename")
+
 const char *MyFs::MYFS_MAGIC = "MYFS";
 
 MyFs::MyFs(BlockDeviceSimulator *blkdevsim_) : blkdevsim(blkdevsim_)
@@ -45,6 +49,30 @@ void MyFs::format()
 // directory param unused: directory creation is handled by make_dir
 void MyFs::create_file(std::string path_str, bool directory)
 {
+	if (path_str.size() > 20)
+		throw std::runtime_error("error: file name exceeds 20 characters");
+
+	// if path contains '/', verify the parent directory exists
+	size_t slash = path_str.find('/');
+	if (slash != std::string::npos)
+	{
+		std::string parent = path_str.substr(0, slash);
+		bool parent_found = false;
+		for (int i = 0; i < MAX_FILES; i++)
+		{
+			file_description fd;
+			int offset = START_TABLE_CONTENT + i * sizeof(file_description);
+			blkdevsim->read(offset, sizeof(fd), (char *)&fd);
+			if (strcmp(fd.name, parent.c_str()) == 0 && fd.d == 1)
+			{
+				parent_found = true;
+				break;
+			}
+		}
+		if (!parent_found)
+			throw std::runtime_error("error: parent directory does not exist");
+	}
+
 	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
@@ -61,6 +89,7 @@ void MyFs::create_file(std::string path_str, bool directory)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (fd.name[0] == '\0')
 		{
+			memset(&fd, 0, sizeof(fd));
 			strncpy(fd.name, path_str.c_str(), sizeof(fd.name));
 			blkdevsim->write(offset, sizeof(fd), (const char *)&fd);
 			return;
@@ -80,8 +109,12 @@ std::string MyFs::get_content(std::string path_str)
 
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
-			std::vector<char> buffer(fd.size);
+			if (fd.d == 1)
+				throw std::runtime_error("error: cannot cat a directory");
+			if (fd.size == 0)
+				return "";
 			// location and size were stored in the file table by set_content
+			std::vector<char> buffer(fd.size);
 			blkdevsim->read(fd.location, fd.size, buffer.data());
 			return std::string(buffer.data(), fd.size);
 		}
@@ -100,6 +133,8 @@ void MyFs::set_content(std::string path_str, std::string content)
 		blkdevsim->read(offset_first, sizeof(fd), (char *)&fd);
 		if (strcmp(fd.name, path_str.c_str()) == 0)
 		{
+			if (fd.d == 1)
+				throw std::runtime_error("error: cannot edit a directory");
 			if (content.size() > (size_t)MAX_FILE_SIZE)
 			{
 				throw std::runtime_error("error: content exceeds max file size");
@@ -118,6 +153,25 @@ void MyFs::set_content(std::string path_str, std::string content)
 
 void MyFs::list_dir(std::string path_str)
 {
+	if (path_str != "/")
+	{
+		// verify the target directory exists before listing
+		bool dir_exists = false;
+		for (int i = 0; i < MAX_FILES; i++)
+		{
+			file_description fd;
+			int offset = START_TABLE_CONTENT + i * sizeof(file_description);
+			blkdevsim->read(offset, sizeof(fd), (char *)&fd);
+			if (strcmp(fd.name, path_str.c_str()) == 0 && fd.d == 1)
+			{
+				dir_exists = true;
+				break;
+			}
+		}
+		if (!dir_exists)
+			throw std::runtime_error("error: directory not found");
+	}
+
 	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
@@ -128,7 +182,8 @@ void MyFs::list_dir(std::string path_str)
 			// "/" means root: show all entries
 			if (path_str == "/")
 			{
-				std::cout << fd.name << "      " << fd.size << std::endl;
+				std::string display = fd.d ? std::string(fd.name) + "/" : std::string(fd.name);
+				std::cout << display << "      " << fd.size << std::endl;
 			}
 			else
 			{
@@ -136,7 +191,9 @@ void MyFs::list_dir(std::string path_str)
 				std::string prefix = path_str + "/";
 				if (strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
 				{
-					std::cout << (fd.name + prefix.size()) << "      " << fd.size << std::endl;
+					std::string child = fd.name + prefix.size();
+					std::string display = fd.d ? child + "/" : child;
+					std::cout << display << "      " << fd.size << std::endl;
 				}
 			}
 		}
@@ -165,6 +222,9 @@ void MyFs::remove_file(std::string path_str)
 
 void MyFs::make_dir(std::string path_str)
 {
+	if (path_str.size() > 20)
+		throw std::runtime_error("error: directory name exceeds 20 characters");
+
 	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
@@ -195,7 +255,7 @@ void MyFs::make_dir(std::string path_str)
 void MyFs::remove_dir(std::string path_str)
 {
 	// must scan all entries to delete both the dir and its children
-	bool deleted = 0;
+	bool deleted = false;
 	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
@@ -208,11 +268,11 @@ void MyFs::remove_dir(std::string path_str)
 			// zero the entire entry to mark it as free
 			memset(&fd, 0, sizeof(fd));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
-			deleted = 1;
+			deleted = true;
 		}
 	}
 
-	if (deleted == 0)
+	if (!deleted)
 	{
 		throw std::runtime_error("error: directory not found");
 	}
@@ -220,7 +280,10 @@ void MyFs::remove_dir(std::string path_str)
 
 void MyFs::move(std::string src, std::string dest)
 {
-	bool found = 0;
+	if (dest.size() > 20)
+		throw std::runtime_error("error: destination name exceeds 20 characters");
+
+	bool found = false;
 	for (int i = 0; i < MAX_FILES; i++)
 	{
 		file_description fd;
@@ -245,7 +308,7 @@ void MyFs::move(std::string src, std::string dest)
 
 			if (new_name == src)
 			{
-				found = 1;
+				found = true;
 				continue;
 			}
 
@@ -261,7 +324,7 @@ void MyFs::move(std::string src, std::string dest)
 
 			strncpy(fd.name, new_name.c_str(), sizeof(fd.name));
 			blkdevsim->write(offset, sizeof(fd), (char *)&fd);
-			found = 1;
+			found = true;
 
 			// if src is a directory, update all its children to the new path
 			if (fd.d == 1)
@@ -283,7 +346,7 @@ void MyFs::move(std::string src, std::string dest)
 			}
 		}
 	}
-	if (found == 0)
+	if (!found)
 	{
 		throw std::runtime_error("error: source file/directory not found");
 	}
