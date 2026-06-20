@@ -44,15 +44,16 @@ myfs$ exit
 ### מבנה הדיסק
 
 ```
-Bytes 0-5:      Header (magic "MYFS" + version byte)
-Bytes 6-3605:   File table - 100 entries x 36 bytes each
-Bytes 3606-1MB: Data area - file contents
+Bytes 0-4:      Header (magic "MYFS" + version byte)
+Bytes 5-5604:   File table - 100 entries x 56 bytes each
+Bytes 5605-1MB: Data area - file contents
 ```
 
-### מבנה כל רשומה (36 bytes)
+### מבנה כל רשומה (56 bytes)
 ```
-- name[21]    : שם הקובץ/תיקייה (null-terminated, עד 20 תווים)
-- padding[3]  : יישור
+- name[42]    : שם/נתיב הקובץ/תיקייה (null-terminated, עד 41 תווים)
+                שם בסיסי מוגבל ל-20 תווים; נתיב מלא (dirname/filename) עד 41 תווים
+- padding[2]  : יישור ל-4 bytes
 - size[4]     : גודל התוכן בבתים (uint32_t)
 - location[4] : offset של התוכן באזור הנתונים (uint32_t)
 - d[1]        : סימון תיקייה (1 = תיקייה, 0 = קובץ)

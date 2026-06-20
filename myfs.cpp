@@ -49,11 +49,14 @@ void MyFs::format()
 // directory param unused: directory creation is handled by make_dir
 void MyFs::create_file(std::string path_str, bool directory)
 {
-	if (path_str.size() > 20)
+	size_t slash = path_str.find('/');
+	std::string base_name = (slash != std::string::npos) ? path_str.substr(slash + 1) : path_str;
+	if (base_name.size() > 20)
 		throw std::runtime_error("error: file name exceeds 20 characters");
+	if (path_str.size() > 41)
+		throw std::runtime_error("error: file path exceeds maximum length");
 
 	// if path contains '/', verify the parent directory exists
-	size_t slash = path_str.find('/');
 	if (slash != std::string::npos)
 	{
 		std::string parent = path_str.substr(0, slash);
@@ -179,9 +182,11 @@ void MyFs::list_dir(std::string path_str)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		if (fd.name[0] != '\0')
 		{
-			// "/" means root: show all entries
+			// "/" means root: show only top-level entries (names without '/')
 			if (path_str == "/")
 			{
+				if (strchr(fd.name, '/') != nullptr)
+					continue;
 				std::string display = fd.d ? std::string(fd.name) + "/" : std::string(fd.name);
 				std::cout << display << "      " << fd.size << std::endl;
 			}
@@ -282,8 +287,8 @@ void MyFs::remove_dir(std::string path_str)
 
 void MyFs::move(std::string src, std::string dest)
 {
-	if (dest.size() > 20)
-		throw std::runtime_error("error: destination name exceeds 20 characters");
+	if (dest.size() > 41)
+		throw std::runtime_error("error: destination name exceeds maximum length");
 
 	std::string basename_src = src.substr(src.find_last_of('/') + 1);
 
@@ -308,8 +313,8 @@ void MyFs::move(std::string src, std::string dest)
 				}
 			}
 
-			if (new_name.size() > 20)
-				throw std::runtime_error("error: destination name exceeds 20 characters");
+			if (new_name.size() > 41)
+				throw std::runtime_error("error: destination name exceeds maximum length");
 
 			if (new_name == src)
 			{
@@ -344,6 +349,8 @@ void MyFs::move(std::string src, std::string dest)
 					{
 						std::string child_suffix = std::string(tmp.name).substr(prefix.size());
 						std::string child_new_name = new_name + "/" + child_suffix;
+						if (child_new_name.size() > 41)
+							throw std::runtime_error("error: resulting child path exceeds maximum length");
 						strncpy(tmp.name, child_new_name.c_str(), sizeof(tmp.name));
 						blkdevsim->write(tmp_offset, sizeof(tmp), (char *)&tmp);
 					}

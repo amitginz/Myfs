@@ -8,7 +8,7 @@
 
 struct file_description
 {
-	char name[21];
+	char name[42];
 	uint32_t size;
 	uint32_t location;
 	bool d;
@@ -116,7 +116,7 @@ private:
 
 	BlockDeviceSimulator *blkdevsim;
 
-	static const uint8_t CURR_VERSION = 0x03;
+	static const uint8_t CURR_VERSION = 0x04;
 	static const char *MYFS_MAGIC;
 };
 
