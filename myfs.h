@@ -6,7 +6,21 @@
 #include <stdint.h>
 #include "blkdev.h"
 
-class MyFs {
+struct file_description
+{
+	char name[42];
+	uint32_t size;
+	uint32_t location;
+	bool d;
+};
+
+static const int MAX_FILES = 100;
+static const int START_TABLE_CONTENT = 5;
+static const int START_DATA = START_TABLE_CONTENT + MAX_FILES * sizeof(file_description);
+static const int MAX_FILE_SIZE = (1024 * 1024 - START_DATA) / 100;
+
+class MyFs
+{
 public:
 	MyFs(BlockDeviceSimulator *blkdevsim_);
 
@@ -45,7 +59,7 @@ public:
 	 */
 	void set_content(std::string path_str, std::string content);
 
-   /**
+	/**
 	 * list_dir method
 	 * Returns a list of a files in a directory.
 	 * Note: this method assumes path_str refers to a directory and not a
@@ -55,8 +69,37 @@ public:
 	 */
 	void list_dir(std::string path_str);
 
-private:
+	/**
+	 * remove file method
+	 * search the file and zero the content of it.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
+	void remove_file(std::string path_str);
 
+	/**
+	 * make directory method
+	 * make new directory with the name path_str
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
+	void make_dir(std::string path_str);
+	/**
+	 * remove directory method
+	 * search the directory and zero the content of it.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
+	void remove_dir(std::string path_str);
+	/**
+	 * move directory method
+	 * search the directory and change the name of it and subfiles name.
+	 * * @param path_str the file path (e.g. "/somedir")
+	 * @return
+	 */
+	void move(std::string src, std::string dest);
+
+private:
 	/**
 	 * This struct represents the first bytes of a myfs filesystem.
 	 * It holds some magic characters and a number indicating the version.
@@ -65,14 +108,15 @@ private:
 	 * instance. Otherwise, the blockdevice is formated and a new instance is
 	 * created.
 	 */
-	struct myfs_header {
+	struct myfs_header
+	{
 		char magic[4];
 		uint8_t version;
 	};
 
 	BlockDeviceSimulator *blkdevsim;
 
-	static const uint8_t CURR_VERSION = 0x03;
+	static const uint8_t CURR_VERSION = 0x04;
 	static const char *MYFS_MAGIC;
 };
 
