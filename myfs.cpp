@@ -263,6 +263,8 @@ void MyFs::remove_dir(std::string path_str)
 		blkdevsim->read(offset, sizeof(fd), (char *)&fd);
 		std::string prefix = path_str + "/";
 		// match the directory entry itself, or any file inside it (prefix "dirname/")
+		if (strcmp(fd.name, path_str.c_str()) == 0 && fd.d != 1)
+			throw std::runtime_error("error: not a directory");
 		if (strcmp(fd.name, path_str.c_str()) == 0 || strncmp(fd.name, prefix.c_str(), prefix.size()) == 0)
 		{
 			// zero the entire entry to mark it as free
@@ -283,6 +285,8 @@ void MyFs::move(std::string src, std::string dest)
 	if (dest.size() > 20)
 		throw std::runtime_error("error: destination name exceeds 20 characters");
 
+	std::string basename_src = src.substr(src.find_last_of('/') + 1);
+
 	bool found = false;
 	for (int i = 0; i < MAX_FILES; i++)
 	{
@@ -300,11 +304,12 @@ void MyFs::move(std::string src, std::string dest)
 				blkdevsim->read(tmp_offset, sizeof(tmp), (char *)&tmp);
 				if (strcmp(tmp.name, dest.c_str()) == 0 && tmp.d == 1)
 				{
-					// use only the basename of src to avoid "dest/dir/file" when src is "dir/file"
-					std::string basename = src.substr(src.find_last_of('/') + 1);
-					new_name = dest + "/" + basename;
+					new_name = dest + "/" + basename_src;
 				}
 			}
+
+			if (new_name.size() > 20)
+				throw std::runtime_error("error: destination name exceeds 20 characters");
 
 			if (new_name == src)
 			{
